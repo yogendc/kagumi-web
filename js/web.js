@@ -276,9 +276,17 @@
     bidangUsahaDot: function (w) { return esc(judulBidang(w).join(' · ')); },
     bidangUsahaInline: function (w) { return esc(judulBidang(w).join(', ')) + '.'; },
     keunggulan: function (w) {
-      var ic = ['i-doc', 'i-clock', 'i-truck', 'i-star', 'i-shield', 'i-target', 'i-flag', 'i-check'];
+      // Ikon dipilih dari kata di judul keunggulan, agar tetap cocok walau urutan/judul diubah di Kelola Website.
+      var ic = ['i-star', 'i-clock', 'i-target', 'i-doc', 'i-shield', 'i-flag', 'i-check', 'i-handshake'];
+      var peta = [[/mitra|kemitraan|kerja ?sama|partner|rekanan/i, 'i-handshake'], [/monitor|pantau|lacak|tracking|status|real ?time/i, 'i-clock'],
+        [/administrasi|dokumen|surat|invoice|tertib/i, 'i-doc'], [/\baman\b|keamanan|asuransi|terjamin|dijamin|terlindungi/i, 'i-shield'],
+        [/cepat|tepat waktu|ontime|on time/i, 'i-target'], [/armada|kendaraan|truk|truck|fleet/i, 'i-truck'], [/pelayanan|layanan|service|ramah|mengagumkan/i, 'i-star']];
       return w.keunggulan.map(function (k, i) {
-        return '<div class="why-item"><span><svg><use href="#' + ic[i % ic.length] + '"/></svg></span><div><h3>' + esc(k.judul) + '</h3><p>' + esc(k.teks) + '</p></div></div>';
+        var pakai = '', j;
+        for (j = 0; j < peta.length && !pakai; j++) { if (peta[j][0].test(k.judul || '')) pakai = peta[j][1]; }
+        for (j = 0; j < peta.length && !pakai; j++) { if (peta[j][0].test(k.teks || '')) pakai = peta[j][1]; }
+        pakai = pakai || ic[i % ic.length];
+        return '<div class="why-item"><span><svg><use href="#' + pakai + '"/></svg></span><div><h3>' + esc(k.judul) + '</h3><p>' + esc(k.teks) + '</p></div></div>';
       }).join('');
     },
     layananRingkas: function (w) {
