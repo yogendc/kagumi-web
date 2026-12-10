@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Verifikasi Dokumen — KAGUMI Cargo &amp; Auto Logistics</title>
+  <meta name="description" content="Cek keaslian invoice dan surat resmi KAGUMI Cargo & Auto Logistics.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#006C49">
+  <link rel="icon" type="image/png" href="favicon.png">
+  <link rel="shortcut icon" href="favicon.ico">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px;font:15px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#14211c;background:#f3f7f5}
+    .kartu{width:100%;max-width:420px;background:#fff;border-radius:18px;box-shadow:0 8px 28px rgba(0,60,40,.10);overflow:hidden}
+    .kop{display:flex;align-items:center;gap:12px;padding:18px 20px;border-bottom:1px solid #e3ece8}
+    .kop img{width:40px;height:40px;border-radius:10px;object-fit:contain}
+    .kop b{display:block;font-size:15px}
+    .kop span{display:block;font-size:12.5px;color:#5b6b64}
+    .isi{padding:20px}
+    .status{display:flex;gap:12px;align-items:flex-start;padding:14px;border-radius:14px;margin-bottom:16px}
+    .status svg{width:30px;height:30px;flex:none;border-radius:50%;padding:6px;color:#fff}
+    .status b{display:block;font-size:17px}
+    .status small{display:block;font-size:13px;color:#5b6b64;margin-top:2px}
+    .asli{background:#e6f2ed}.asli svg{background:#006C49}
+    .palsu{background:#fdecea}.palsu svg{background:#c62828}
+    .tunggu{background:#f1f5f4}.tunggu svg{background:#94a3b8;animation:p 1s linear infinite}
+    @keyframes p{to{transform:rotate(360deg)}}
+    dl{margin:0;border:1px solid #e3ece8;border-radius:12px;overflow:hidden}
+    dl div{display:flex;justify-content:space-between;gap:14px;padding:10px 14px;border-top:1px solid #e3ece8;font-size:14px}
+    dl div:first-child{border-top:0}
+    dt{color:#5b6b64}dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
+    .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#e6f2ed;color:#006C49}
+    .pill.ok{background:#006C49;color:#fff}.pill.no{background:#fdecea;color:#c62828}
+    .catatan{font-size:12px;color:#5b6b64;margin:12px 0 0}
+    form{display:grid;gap:10px;margin-top:4px}
+    label{font-size:13px;font-weight:600;display:grid;gap:5px}
+    input,select{font:inherit;font-size:15px;padding:10px 12px;border:1px solid #c9d6d0;border-radius:10px;background:#fff;color:#14211c;width:100%}
+    input:focus,select:focus{outline:2px solid rgba(0,108,73,.25);border-color:#006C49}
+    button,.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:10px;border:0;font:inherit;font-weight:700;cursor:pointer;text-decoration:none}
+    button{background:#006C49;color:#fff}button:disabled{opacity:.6}
+    .btn{background:#eef4f1;color:#006C49;margin-top:12px}
+    .kaki{padding:12px 20px;border-top:1px solid #e3ece8;font-size:12px;color:#5b6b64;text-align:center}
+    .kaki a{color:#006C49;font-weight:600;text-decoration:none}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <main class="kartu">
+    <div class="kop">
+      <img src="apple-touch-icon.png" alt="" onerror="this.src='favicon.png'">
+      <div><b>Verifikasi Dokumen</b><span id="penerbit">KAGUMI Cargo &amp; Auto Logistics</span></div>
+    </div>
+    <div class="isi">
+      <div id="hasil"></div>
+      <form id="manual" hidden novalidate>
+        <label>Jenis dokumen<select id="fJenis"><option value="INV">Invoice</option><option value="SRT">Surat / rate card</option></select></label>
+        <label>Nomor dokumen<input id="fNo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="mis. INV-KGM-K-2612011-0001"></label>
+        <label>Kode verifikasi (di bawah QR)<input id="fKode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="10 karakter"></label>
+        <button type="submit" id="fBtn">Periksa</button>
+      </form>
+    </div>
+    <div class="kaki"><a href="index.html">www.kagumicargo.com</a></div>
+  </main>
+
+  <script src="js/config.js"></script>
+  <script>
+  // Halaman verifikasi polos (Website 4.6.41): dibuka dari QR invoice/surat → verifikasi.html?d=INV|SRT&no=…&k=…
+  (function () {
+    var GAS = String((window.KAGUMI_WEB || {}).GAS_URL || '').trim();
+    var $ = function (s) { return document.querySelector(s); };
+    var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+    var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    var tgl = function (s) { var m = String(s || '').slice(0, 10).split('-'); return m.length === 3 && m[0].length === 4 ? Number(m[2]) + ' ' + BLN[Number(m[1]) - 1] + ' ' + m[0] : (s || '—'); };
+    var rp = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
+    var JENIS = { SPH: 'Surat Penawaran Harga', RC: 'Rate Card / Daftar Harga', SP: 'Surat Pemberitahuan', SK: 'Surat Keterangan', SU: 'Surat Undangan', ST: 'Surat Tagihan', UM: 'Surat Umum' };
+    var CEK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var SILANG = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    var PUTAR = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
+    var baris = function (l, v) { return '<div><dt>' + esc(l) + '</dt><dd>' + v + '</dd></div>'; };
+    var status = function (cls, ikon, judul, teks) { return '<div class="status ' + cls + '">' + ikon + '<div><b>' + judul + '</b><small>' + teks + '</small></div></div>'; };
+
+    function tampil(d) {
+      var isi;
+      if (d.jenis === 'Invoice') {
+        var st = d.status === 'Batal' ? '<span class="pill no">Dibatalkan</span>' : d.status === 'Lunas' ? '<span class="pill ok">Lunas' + (d.tglBayar ? ' · ' + esc(tgl(d.tglBayar)) : '') + '</span>' : '<span class="pill">Belum lunas</span>';
+        isi = baris('Invoice', esc(d.nomor)) + baris('Tanggal terbit', esc(tgl(d.tanggal))) + (d.jatuhTempo ? baris('Jatuh tempo', esc(tgl(d.jatuhTempo))) : '') +
+          baris('Kepada', esc(d.pelanggan)) + baris('Total tagihan', esc(rp(d.tagihan || d.total))) + baris('Status', st);
+      } else {
+        isi = baris(JENIS[d.kodeJenis] || 'Surat', esc(d.nomor)) + baris('Tanggal', esc(tgl(d.tanggal))) + baris('Perihal', esc(d.perihal)) + (d.kepada ? baris('Kepada', esc(d.kepada)) : '') +
+          baris('Ditandatangani', esc(d.disetujui) + (d.jabatan ? '<br><small>' + esc(d.jabatan) + '</small>' : '')) + baris('Status', d.status === 'Diarsipkan' ? '<span class="pill">Sah · diarsipkan</span>' : '<span class="pill ok">Sah</span>');
+      }
+      if (d.penerbit) $('#penerbit').textContent = d.penerbit;
+      $('#hasil').innerHTML = status('asli', CEK, 'Dokumen asli', 'Pastikan isi di bawah sama dengan dokumen yang Anda terima.') + '<dl>' + isi + '</dl>' +
+        '<p class="catatan">Diperiksa ' + esc(tgl(d.diperiksa) + (String(d.diperiksa || '').length > 15 ? ', ' + String(d.diperiksa).slice(11, 16) : '')) + ' WIB' + (d.status === 'Batal' ? ' · Invoice ini sudah dibatalkan dan tidak berlaku.' : '') + '</p>';
+      $('#manual').hidden = true;
+    }
+    function tolak(msg) {
+      $('#hasil').innerHTML = status('palsu', SILANG, 'Tidak dapat diverifikasi', esc(msg)) + '<a class="btn" href="chat.html">Tanyakan ke tim KAGUMI</a>';
+      $('#manual').hidden = false;
+    }
+    function periksa(d, no, k) {
+      if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(GAS) && !/^http:\/\/localhost/.test(GAS)) { tolak('Layanan verifikasi belum siap. Silakan hubungi kami.'); return; }
+      $('#hasil').innerHTML = status('tunggu', PUTAR, 'Memeriksa dokumen…', esc(no));
+      $('#fBtn').disabled = true;
+      fetch(GAS, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'verifikasiDokumen', args: [d, no, k] }) })
+        .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+        .then(function (res) { if (res && res.success) tampil(res.data); else tolak(res && res.message && !/Aksi tidak dikenal/.test(res.message) ? res.message : 'Layanan verifikasi sedang tidak tersedia.'); })
+        .catch(function () { tolak('Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.'); })
+        .then(function () { $('#fBtn').disabled = false; });
+    }
+    var q = new URLSearchParams(location.search), d = q.get('d') === 'SRT' ? 'SRT' : 'INV', no = (q.get('no') || '').trim().slice(0, 40), k = (q.get('k') || '').trim().slice(0, 20);
+    $('#fJenis').value = d; $('#fNo').value = no; $('#fKode').value = k;
+    if (no && k) periksa(d, no, k);
+    else { $('#hasil').innerHTML = '<p class="catatan" style="margin:0 0 12px">Pindai QR pada invoice atau surat KAGUMI, atau isi nomor dokumen dan kode verifikasi di bawah.</p>'; $('#manual').hidden = false; }
+    $('#manual').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var n = $('#fNo').value.trim().toUpperCase().replace(/\s+/g, ''), kk = $('#fKode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      $('#fNo').value = n; $('#fKode').value = kk;
+      if (!n || !kk) return;
+      periksa($('#fJenis').value, n, kk);
+    });
+  })();
+  </script>
+</body>
+</html>
