@@ -25,12 +25,14 @@
     .status small{display:block;font-size:13px;color:#5b6b64;margin-top:2px}
     .asli{background:#e6f2ed}.asli svg{background:#006C49}
     .palsu{background:#fdecea}.palsu svg{background:#c62828}
+    .lama{background:#fff4e0}.lama svg{background:#c77700}
     .tunggu{background:#f1f5f4}.tunggu svg{background:#94a3b8;animation:p 1s linear infinite}
     @keyframes p{to{transform:rotate(360deg)}}
     dl{margin:0;border:1px solid #e3ece8;border-radius:12px;overflow:hidden}
     dl div{display:flex;justify-content:space-between;gap:14px;padding:10px 14px;border-top:1px solid #e3ece8;font-size:14px}
     dl div:first-child{border-top:0}
-    dt{color:#5b6b64}dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere}
+    dt{color:#5b6b64;flex:0 1 auto}dd{margin:0;font-weight:700;text-align:right;overflow-wrap:anywhere;flex:1 0 auto;max-width:68%}
+    .status small strong{font-weight:700;color:#1d2b25}
     .pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:13px;font-weight:700;background:#e6f2ed;color:#006C49}
     .pill.ok{background:#006C49;color:#fff}.pill.no{background:#fdecea;color:#c62828}
     .catatan{font-size:12px;color:#5b6b64;margin:12px 0 0}
@@ -88,8 +90,17 @@
         isi = baris('Invoice', esc(d.nomor)) + baris('Tanggal terbit', esc(tgl(d.tanggal))) + (d.jatuhTempo ? baris('Jatuh tempo', esc(tgl(d.jatuhTempo))) : '') +
           baris('Kepada', esc(d.pelanggan)) + baris('Total tagihan', esc(rp(d.tagihan || d.total))) + baris('Status', st);
       } else {
-        isi = baris(JENIS[d.kodeJenis] || 'Surat', esc(d.nomor)) + baris('Tanggal', esc(tgl(d.tanggal))) + baris('Perihal', esc(d.perihal)) + (d.kepada ? baris('Kepada', esc(d.kepada)) : '') +
-          baris('Ditandatangani', esc(d.disetujui) + (d.jabatan ? '<br><small>' + esc(d.jabatan) + '</small>' : '')) + baris('Status', d.status === 'Diarsipkan' ? '<span class="pill">Sah · diarsipkan</span>' : '<span class="pill ok">Sah</span>');
+        var rev = Number(d.revisi || 0), versi = rev ? 'Revisi ke-' + rev : 'Versi awal';
+        isi = baris(JENIS[d.kodeJenis] || 'Surat', esc(d.nomor)) + (d.tanggal ? baris('Tanggal', esc(tgl(d.tanggal))) : '') + baris('Perihal', esc(d.perihal)) + (d.kepada ? baris('Kepada', esc(d.kepada)) : '') +
+          (rev || d.status === 'Direvisi' ? baris('Versi', esc(versi)) : '') +
+          baris(rev ? 'ACC' : 'Ditandatangani', esc(d.disetujui) + (d.jabatan ? '<br><small>' + esc(d.jabatan) + '</small>' : '')) +
+          baris('Status', d.status === 'Direvisi' ? '<span class="pill no">Sudah direvisi</span>' : d.status === 'Diarsipkan' ? '<span class="pill">Sah · diarsipkan</span>' : '<span class="pill ok">Sah</span>');
+        if (d.status === 'Direvisi') {
+          if (d.penerbit) $('#penerbit').textContent = d.penerbit;
+          $('#hasil').innerHTML = status('lama', CEK, 'Asli, tetapi sudah direvisi', 'Dokumen ini pernah diterbitkan KAGUMI, namun sudah diganti dengan ' + (d.terbaruDisetujui ? '<strong>Revisi ke-' + esc(d.revisiTerbaru) + '</strong>' : 'revisi yang sedang diproses') + '. Mintalah versi terbaru.') +
+            '<dl>' + isi + '</dl><p class="catatan">Diperiksa ' + esc(tgl(d.diperiksa) + (String(d.diperiksa || '').length > 15 ? ', ' + String(d.diperiksa).slice(11, 16) : '')) + ' WIB</p><a class="btn" href="chat.html">Minta versi terbaru</a>';
+          $('#manual').hidden = true; return;
+        }
       }
       if (d.penerbit) $('#penerbit').textContent = d.penerbit;
       $('#hasil').innerHTML = status('asli', CEK, 'Dokumen asli', 'Pastikan isi di bawah sama dengan dokumen yang Anda terima.') + '<dl>' + isi + '</dl>' +
