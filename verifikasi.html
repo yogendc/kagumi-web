@@ -92,7 +92,7 @@
       } else {
         var rev = Number(d.revisi || 0), versi = rev ? 'Revisi ke-' + rev : 'Versi awal';
         isi = baris(JENIS[d.kodeJenis] || 'Surat', esc(d.nomor)) + (d.tanggal ? baris('Tanggal', esc(tgl(d.tanggal))) : '') + baris('Perihal', esc(d.perihal)) + (d.kepada ? baris('Kepada', esc(d.kepada)) : '') +
-          (rev || d.status === 'Direvisi' ? baris('Versi', esc(versi)) : '') +
+          (rev || d.status === 'Direvisi' ? baris('Versi', esc(versi)) : '') + (d.dibuat ? baris('Dibuat oleh', esc(d.dibuat)) : '') +
           baris(rev ? 'ACC' : 'Ditandatangani', esc(d.disetujui) + (d.jabatan ? '<br><small>' + esc(d.jabatan) + '</small>' : '')) +
           baris('Status', d.status === 'Direvisi' ? '<span class="pill no">Sudah direvisi</span>' : d.status === 'Diarsipkan' ? '<span class="pill">Sah · diarsipkan</span>' : '<span class="pill ok">Sah</span>');
         if (d.status === 'Direvisi') {
