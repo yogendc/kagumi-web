@@ -76,7 +76,7 @@
     var BLN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
     var tgl = function (s) { var m = String(s || '').slice(0, 10).split('-'); return m.length === 3 && m[0].length === 4 ? Number(m[2]) + ' ' + BLN[Number(m[1]) - 1] + ' ' + m[0] : (s || '—'); };
     var rp = function (n) { return 'Rp ' + Number(n || 0).toLocaleString('id-ID'); };
-    var JENIS = { SPH: 'Surat Penawaran Harga', RC: 'Rate Card / Daftar Harga', SP: 'Surat Pemberitahuan', SK: 'Surat Keterangan', SU: 'Surat Undangan', ST: 'Surat Tagihan', UM: 'Surat Umum' };
+    var JENIS = { SPH: 'Surat Penawaran Harga', RC: 'Rate Card / Daftar Harga', SP: 'Surat Pemberitahuan', SK: 'Surat Keterangan', SU: 'Surat Undangan', ST: 'Surat Tagihan', UM: 'Surat Umum', SPT: 'Surat Tugas Pengambilan' };
     var CEK = '<svg viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var SILANG = '<svg viewBox="0 0 24 24"><path d="M7 7l10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
     var PUTAR = '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 9 9" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -93,6 +93,9 @@
         var rev = Number(d.revisi || 0), versi = rev ? 'Revisi ke-' + rev : 'Versi awal';
         isi = baris(JENIS[d.kodeJenis] || 'Surat', esc(d.nomor)) + (d.tanggal ? baris('Tanggal', esc(tgl(d.tanggal))) : '') + baris('Perihal', esc(d.perihal)) + (d.kepada ? baris('Kepada', esc(d.kepada)) : '') +
           (rev || d.status === 'Direvisi' ? baris('Versi', esc(versi)) : '') + (d.dibuat ? baris('Dibuat oleh', esc(d.dibuat)) : '') +
+          (d.tugas ? baris('Tugas', esc(d.tugas.jenis) + (d.tugas.jumlah ? '<br><small>' + esc(d.tugas.jumlah) + '</small>' : '')) + baris('Petugas', esc(d.tugas.petugas)) +
+            (d.tugas.armada ? baris('Kendaraan petugas', esc(d.tugas.armada)) : '') + (d.tugas.jadwal ? baris('Jadwal', esc(tgl(d.tugas.jadwal.slice(0, 10)) + (d.tugas.jadwal.length > 10 ? ', ' + d.tugas.jadwal.slice(11) + ' WIB' : ''))) : '') +
+            (d.tugas.tempat ? baris('Lokasi', esc(d.tugas.tempat)) : '') : '') +
           baris(rev ? 'ACC' : 'Ditandatangani', esc(d.disetujui) + (d.jabatan ? '<br><small>' + esc(d.jabatan) + '</small>' : '')) +
           baris('Status', d.status === 'Direvisi' ? '<span class="pill no">Sudah direvisi</span>' : d.status === 'Diarsipkan' ? '<span class="pill">Sah · diarsipkan</span>' : '<span class="pill ok">Sah</span>');
         if (d.status === 'Direvisi') {
