@@ -607,6 +607,13 @@
     if (d.estimasi) info.push('<b>Estimasi:</b> ' + esc(d.estimasi) + ' hari');
     if (d.lokasi) info.push('<b>Lokasi terakhir:</b> ' + esc(d.lokasi));
     if (d.aktivitas) info.push('<b>Aktivitas terakhir:</b> ' + esc(d.aktivitas));
+    if (d.kontainer) {
+      var k = d.kontainer, tg = function (v) { return v ? fmtWaktuPanjang(v).split(',')[0] : '—'; };
+      info.push('<b>Kontainer:</b> ' + esc(k.jenis) + (k.noKontainer ? ' · ' + esc(k.noKontainer) : ''));
+      if (k.rute) info.push('<b>Pelabuhan:</b> ' + esc(k.rute));
+      if (k.kapal) info.push('<b>Kapal:</b> ' + esc(k.kapal));
+      if (k.etd || k.eta) info.push('<b>ETD → ETA:</b> ' + tg(k.etd) + ' → ' + tg(k.eta));
+    }
     if (info.length) html += '<ul class="t-info">' + info.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ul>';
     if (d.diperbarui) html += '<p class="t-upd">Status terakhir diperbarui: ' + fmtWaktuPanjang(d.diperbarui) + '</p>';
     var box = $('#tResult');
