@@ -320,7 +320,7 @@
       }).join('') + '</ul>';
     },
     fakta: function (w) {
-      var f = [['Bidang usaha', judulBidang(w).join(', ')], ['Kantor', P.companyAddress], ['Jam kerja', (w.kontak || {}).jamKerja]];
+      var f = [['Bidang usaha', judulBidang(w).join(', ')], ['Kantor', P.companyAddress], ['Workshop', P.companyWorkshop], ['Jam kerja', (w.kontak || {}).jamKerja]];
       return f.filter(function (x) { return x[1]; }).map(function (x) { return '<div><dt>' + x[0] + '</dt><dd>' + esc(x[1]) + '</dd></div>'; }).join('');
     },
     // Perjalanan founder tampil di Tentang Kami, bukan di Galeri pekerjaan
@@ -417,11 +417,11 @@
     var judul = document.title.replace(/KAGUMI Cargo & Auto Logistics|KAGUMI Transport/g, merek);
     if (judul !== document.title) document.title = judul;
     var wa = nomorWA();
-    var nilai = { companyAddress: P.companyAddress, companyPhone: P.companyPhone, companyEmail: P.companyEmail, waTampil: waTampil(wa), jamKerja: (w.kontak || {}).jamKerja };
+    var nilai = { companyAddress: P.companyAddress, companyWorkshop: P.companyWorkshop, companyPhone: P.companyPhone, companyEmail: P.companyEmail, waTampil: waTampil(wa), jamKerja: (w.kontak || {}).jamKerja };
     Object.keys(nilai).forEach(function (k) {
       $$('[data-p="' + k + '"]').forEach(function (el) { el.textContent = nilai[k] || ''; });
     });
-    var ada = { companyAddress: !!P.companyAddress, companyPhone: !!P.companyPhone, companyEmail: !!P.companyEmail, wa: !!wa, jamKerja: !!nilai.jamKerja };
+    var ada = { companyAddress: !!P.companyAddress, companyWorkshop: !!P.companyWorkshop, companyPhone: !!P.companyPhone, companyEmail: !!P.companyEmail, wa: !!wa, jamKerja: !!nilai.jamKerja };
     $$('[data-row]').forEach(function (el) { el.hidden = !ada[el.getAttribute('data-row')]; });
     $$('[data-tel]').forEach(function (a) { a.href = 'tel:' + String(P.companyPhone || '').replace(/[^\d+]/g, ''); });
     $$('[data-mail]').forEach(function (a) { a.href = 'mailto:' + (P.companyEmail || ''); });
@@ -477,6 +477,7 @@
       if (!f || f.getAttribute('src') !== src) el.innerHTML = '<iframe title="Peta lokasi kantor" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="' + esc(src) + '"></iframe>';
     });
     $$('[data-maps-link]').forEach(function (a) { a.hidden = !q; a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q); });
+    $$('[data-maps-ws]').forEach(function (a) { var w = String(P.companyWorkshop || '').trim(); a.hidden = !w; a.href = 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(w); });
     terapkanFoto();
     terapkanPorto();
   }
