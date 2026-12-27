@@ -581,33 +581,43 @@
     var out = (+m[3]) + ' ' + BULAN_PANJANG[+m[2] - 1] + ' ' + m[1];
     return m[4] ? out + ', ' + m[4] + '.' + m[5] + ' WIB' : out;
   }
-  function langkah(cls, st, waktu, batal) {
+  // 4.6.54: log keterangan per tahap (lokasi + aktivitas), urut dari yang paling awal
+  function logTahap(daftar) {
+    if (!daftar || !daftar.length) return '';
+    return '<ul class="step-log">' + daftar.map(function (x) {
+      return '<li><time>' + fmtWaktu(x.waktu) + '</time>' + (x.lokasi ? '<span class="lg-lok"><svg><use href="#i-pin"/></svg>' + esc(x.lokasi) + '</span>' : '') +
+        (x.aktivitas ? '<span class="lg-akt">' + esc(x.aktivitas) + '</span>' : '') + '</li>';
+    }).join('') + '</ul>';
+  }
+  function langkah(cls, st, waktu, batal, logs) {
     var ikon = cls.indexOf('done') >= 0 ? '<svg><use href="#i-' + (batal ? 'x' : 'check') + '"/></svg>' : '';
     var w = waktu ? '<time>' + fmtWaktu(waktu) + '</time>' : (cls === 'todo' ? '<span class="wait">Menunggu</span>' : '');
     var ket = LANGKAH_KET[st] ? '<small>' + esc(LANGKAH_KET[st]) + '</small>' : '';
-    return '<li class="step ' + cls + '"><span class="dot">' + ikon + '</span><div><b>' + esc(LANGKAH_JUDUL[st] || st) + '</b>' + ket + w + '</div></li>';
+    return '<li class="step ' + cls + '"><span class="dot">' + ikon + '</span><div><b>' + esc(LANGKAH_JUDUL[st] || st) + '</b>' + ket + w + (cls === 'todo' ? '' : logTahap(logs)) + '</div></li>';
   }
   function renderHasil(d) {
     var riwayat = Array.isArray(d.riwayat) ? d.riwayat : [];
     var waktuDari = {};
     riwayat.forEach(function (x) { waktuDari[x.status] = x.waktu; });
+    var log = Array.isArray(d.log) ? d.log : [], logDari = {};
+    log.forEach(function (x) { (logDari[x.status] = logDari[x.status] || []).push(x); });
     var batal = d.status === 'Dibatalkan';
     var idx = LANGKAH.indexOf(d.status);
     var html = '<div class="t-top"><div class="t-no"><small>No. resi / surat jalan</small>' + esc(d.noResi) + '</div>' +
       '<span class="badge ' + (batal ? 'is-cancel' : d.status === 'Diterima' ? 'is-done' : '') + '">' + esc(KET[d.status] || d.status) + '</span></div><ol class="steps">';
     if (batal) {
-      riwayat.filter(function (x) { return x.status !== 'Dibatalkan'; }).forEach(function (x) { html += langkah('done', x.status, x.waktu); });
-      html += langkah('done cancel now', 'Dibatalkan', waktuDari.Dibatalkan, true);
+      riwayat.filter(function (x) { return x.status !== 'Dibatalkan'; }).forEach(function (x) { html += langkah('done', x.status, x.waktu, false, logDari[x.status]); logDari[x.status] = null; });
+      html += langkah('done cancel now', 'Dibatalkan', waktuDari.Dibatalkan, true, logDari.Dibatalkan);
     } else {
       LANGKAH.forEach(function (st, i) {
-        html += langkah(i < idx ? 'done' : i === idx ? 'done now' : 'todo', st, i <= idx ? (waktuDari[st] || '') : '');
+        html += langkah(i < idx ? 'done' : i === idx ? 'done now' : 'todo', st, i <= idx ? (waktuDari[st] || '') : '', false, logDari[st]);
       });
     }
     html += '</ol>';
     var info = [];
     if (d.estimasi) info.push('<b>Estimasi:</b> ' + esc(d.estimasi) + ' hari');
-    if (d.lokasi) info.push('<b>Lokasi terakhir:</b> ' + esc(d.lokasi));
-    if (d.aktivitas) info.push('<b>Aktivitas terakhir:</b> ' + esc(d.aktivitas));
+    if (!log.length && d.lokasi) info.push('<b>Lokasi terakhir:</b> ' + esc(d.lokasi));        // sudah tampil di log tahap
+    if (!log.length && d.aktivitas) info.push('<b>Aktivitas terakhir:</b> ' + esc(d.aktivitas));
     if (d.kontainer) {
       var k = d.kontainer, tg = function (v) { return v ? fmtWaktuPanjang(v).split(',')[0] : '—'; };
       info.push('<b>Kontainer:</b> ' + esc(k.jenis) + (k.noKontainer ? ' · ' + esc(k.noKontainer) : ''));
