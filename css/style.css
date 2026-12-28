@@ -135,6 +135,7 @@ a:hover > .link-arrow svg, .link-arrow:hover svg, .news:hover .link-arrow svg { 
 .step-log .lg-lok { display: inline-flex; align-items: center; gap: 5px; font-weight: 700; color: var(--ink, #12241d); }
 .step-log .lg-lok svg { width: 14px; height: 14px; color: var(--primary); flex: none; }
 .step-log .lg-akt { color: #33443d; }
+.t-info .t-est { display: block; margin-top: 3px; color: var(--muted); font-size: 12.5px; line-height: 1.5; font-weight: 400; }
 .track-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: 48px; align-items: start; }
 .page-hero-track { padding-bottom: 72px; }
 .tips { list-style: none; padding: 0; margin: 28px 0 0; display: grid; gap: 14px; }

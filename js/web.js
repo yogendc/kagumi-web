@@ -615,7 +615,8 @@
     }
     html += '</ol>';
     var info = [];
-    if (d.estimasi) info.push('<b>Estimasi:</b> ' + esc(d.estimasi) + ' hari');
+    // 4.6.59: estimasi diberi keterangan bahwa ini perkiraan (bukan janji tanggal tiba)
+    if (d.estimasi) info.push('<b>Estimasi:</b> ± ' + esc(d.estimasi) + ' hari<small class="t-est">Ini perkiraan. Waktu sampai bisa lebih cepat atau sedikit lebih lama, tergantung jadwal kapal, cuaca, dan kondisi jalan. Pantau terus halaman ini untuk kabar terbaru.</small>');
     if (!log.length && d.lokasi) info.push('<b>Lokasi terakhir:</b> ' + esc(d.lokasi));        // sudah tampil di log tahap
     if (!log.length && d.aktivitas) info.push('<b>Aktivitas terakhir:</b> ' + esc(d.aktivitas));
     if (d.kontainer) {
