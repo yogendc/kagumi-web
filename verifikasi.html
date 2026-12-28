@@ -57,8 +57,8 @@
     <div class="isi">
       <div id="hasil"></div>
       <form id="manual" hidden novalidate>
-        <label>Jenis dokumen<select id="fJenis"><option value="INV">Invoice</option><option value="SRT">Surat / rate card</option></select></label>
-        <label>Nomor dokumen<input id="fNo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="mis. INV-KGM-K-2612011-0001"></label>
+        <label>Jenis dokumen<select id="fJenis"><option value="ORD">Surat jalan / resi / tanda terima</option><option value="INV">Invoice</option><option value="SRT">Surat / rate card</option></select></label>
+        <label>Nomor dokumen<input id="fNo" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="40" placeholder="mis. KGM-K-2612011-0002"></label>
         <label>Kode verifikasi (di bawah QR)<input id="fKode" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="20" placeholder="10 karakter"></label>
         <button type="submit" id="fBtn">Periksa</button>
       </form>
@@ -85,7 +85,13 @@
 
     function tampil(d) {
       var isi;
-      if (d.jenis === 'Invoice') {
+      if (d.jenis === 'Order') {
+        // 4.6.56: dokumen pengiriman (surat jalan, resi, tanda terima, form inspeksi)
+        var ST = { Dijadwalkan: 'Pesanan dikonfirmasi', Dimuat: 'Barang telah dimuat', Dikirim: 'Dalam perjalanan', Diterima: 'Barang telah diterima', Dibatalkan: 'Dibatalkan' };
+        isi = baris(esc(d.dokumen || 'Dokumen pengiriman'), esc(d.nomor)) + (d.tanggal ? baris('Tanggal', esc(tgl(d.tanggal))) : '') + baris('Layanan', esc(d.layanan)) +
+          (d.pengirim ? baris('Pengirim', esc(d.pengirim)) : '') + (d.penerima ? baris('Penerima', esc(d.penerima)) : '') + (d.unit ? baris(/koli|kg|Kontainer/.test(d.unit) ? 'Muatan' : 'Unit', esc(d.unit)) : '') +
+          baris('Status pengiriman', d.status === 'Dibatalkan' ? '<span class="pill no">Dibatalkan</span>' : '<span class="pill ok">' + esc(ST[d.status] || d.status || 'Terkonfirmasi') + '</span>');
+      } else if (d.jenis === 'Invoice') {
         var st = d.status === 'Batal' ? '<span class="pill no">Dibatalkan</span>' : d.status === 'Lunas' ? '<span class="pill ok">Lunas' + (d.tglBayar ? ' · ' + esc(tgl(d.tglBayar)) : '') + '</span>' : '<span class="pill">Belum lunas</span>';
         isi = baris('Invoice', esc(d.nomor)) + baris('Tanggal terbit', esc(tgl(d.tanggal))) + (d.jatuhTempo ? baris('Jatuh tempo', esc(tgl(d.jatuhTempo))) : '') +
           baris('Kepada', esc(d.pelanggan)) + baris('Total tagihan', esc(rp(d.tagihan || d.total))) + baris('Status', st);
@@ -118,16 +124,16 @@
       if (!/^https:\/\/script\.google\.com\/.+\/exec$/.test(GAS) && !/^http:\/\/localhost/.test(GAS)) { tolak('Layanan verifikasi belum siap. Silakan hubungi kami.'); return; }
       $('#hasil').innerHTML = status('tunggu', PUTAR, 'Memeriksa dokumen…', esc(no));
       $('#fBtn').disabled = true;
-      fetch(GAS, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'verifikasiDokumen', args: [d, no, k] }) })
+      fetch(GAS, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'verifikasiDokumen', args: [d, no, k, T] }) })
         .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
         .then(function (res) { if (res && res.success) tampil(res.data); else tolak(res && res.message && !/Aksi tidak dikenal/.test(res.message) ? res.message : 'Layanan verifikasi sedang tidak tersedia.'); })
         .catch(function () { tolak('Tidak dapat terhubung ke server. Periksa koneksi internet, lalu coba lagi.'); })
         .then(function () { $('#fBtn').disabled = false; });
     }
-    var q = new URLSearchParams(location.search), d = q.get('d') === 'SRT' ? 'SRT' : 'INV', no = (q.get('no') || '').trim().slice(0, 40), k = (q.get('k') || '').trim().slice(0, 20);
+    var q = new URLSearchParams(location.search), d = ['SRT', 'ORD'].indexOf(q.get('d')) >= 0 ? q.get('d') : 'INV', T = /^(SJ|RS|TT|INS)$/.test(q.get('t') || '') ? q.get('t') : '', no = (q.get('no') || '').trim().slice(0, 40), k = (q.get('k') || '').trim().slice(0, 20);
     $('#fJenis').value = d; $('#fNo').value = no; $('#fKode').value = k;
     if (no && k) periksa(d, no, k);
-    else { $('#hasil').innerHTML = '<p class="catatan" style="margin:0 0 12px">Pindai QR pada invoice atau surat KAGUMI, atau isi nomor dokumen dan kode verifikasi di bawah.</p>'; $('#manual').hidden = false; }
+    else { $('#hasil').innerHTML = '<p class="catatan" style="margin:0 0 12px">Pindai QR pada surat jalan, resi, tanda terima, invoice, atau surat KAGUMI, atau isi nomor dokumen dan kode verifikasi di bawah.</p>'; $('#manual').hidden = false; }
     $('#manual').addEventListener('submit', function (e) {
       e.preventDefault();
       var n = $('#fNo').value.trim().toUpperCase().replace(/\s+/g, ''), kk = $('#fKode').value.trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
